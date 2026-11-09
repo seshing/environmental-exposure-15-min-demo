@@ -112,15 +112,15 @@ function focusBuilding(code){
 function showTradeoff(code){
   const item=tradeoff?.buildings[code];$('tradeoff-plot').replaceChildren();$('tradeoff-rank').textContent='';$('tradeoff-rank').classList.remove('top-ten');
   $('accessibility-value').textContent=Number.isFinite(item?.minutes)?item.minutes.toFixed(1)+' min':'Unavailable';
-  const rankKey='<div class="rank-comparison-key"><span class="city-rank">City</span><span class="chip-rank">Chip</span></div>';
+  const rankKey='<div class="rank-comparison-key"><span class="city-rank">Metro</span><span class="chip-rank">Model tile</span></div>';
   const rankRow=(key,name)=>{
     const rank=item?.ranks?.[key],points=[['city','#287466'],['chip','#b18a55']];
-    return `<div class="rank-heading"><span>${name}</span><span>${points.map(([scope])=>`<strong class="${scope}-rank">${Number.isFinite(rank?.[scope])?'P'+Math.round(rank[scope]):'—'}</strong>`).join(' ')}</span></div><svg viewBox="0 0 244 40" role="img" aria-label="${name} percentile in city and chip"><path class="percentile-track" d="M10 10H234"/>${points.map(([scope,color])=>Number.isFinite(rank?.[scope])?`<circle cx="${10+rank[scope]*2.24}" cy="10" r="4" fill="${color}" stroke="white" stroke-width=".8"><title>${scope==='city'?'City':'Chip'} · P${rank[scope].toFixed(1)}</title></circle>`:'').join('')}<g class="chart-label"><text x="10" y="34">0</text><text x="122" y="34" text-anchor="middle">50</text><text x="234" y="34" text-anchor="end">100</text></g></svg>`;
+    return `<div class="rank-heading"><span>${name}</span><span>${points.map(([scope])=>`<strong class="${scope}-rank">${Number.isFinite(rank?.[scope])?'P'+Math.round(rank[scope]):'—'}</strong>`).join(' ')}</span></div><svg viewBox="0 0 244 40" role="img" aria-label="${name} percentile in the metro area and model tile"><path class="percentile-track" d="M10 10H234"/>${points.map(([scope,color])=>Number.isFinite(rank?.[scope])?`<circle cx="${10+rank[scope]*2.24}" cy="10" r="4" fill="${color}" stroke="white" stroke-width=".8"><title>${scope==='city'?'Metro':'Model tile'} · P${rank[scope].toFixed(1)}</title></circle>`:'').join('')}<g class="chart-label"><text x="10" y="34">0</text><text x="122" y="34" text-anchor="middle">50</text><text x="234" y="34" text-anchor="end">100</text></g></svg>`;
   };
   $('building-ranks').innerHTML=rankKey+rankRow('access','Accessibility')+rankRow('nature','Nature view')+rankRow('openness','Openness');
   $('eei-ranks').innerHTML=rankKey+rankRow('eei','EEI rank');
   if(!item||item.status!=='matched'){$('tradeoff-plot').textContent='No eligible EEI record';return;}
-  $('tradeoff-rank').textContent=item.top10?'Top 10%':`Percentile ${Math.round(item.percentile)}`;
+  $('tradeoff-rank').textContent=item.top10?'Top 10% vs fit':`P${Math.round(item.percentile)} vs fit`;
   $('tradeoff-rank').classList.toggle('top-ten',item.top10);
   $('tradeoff-rank').title='EEI residual percentile relative to the metro reference fit';
   const lo=tradeoff.accessLogMin,hi=tradeoff.accessLogMax;
@@ -128,12 +128,12 @@ function showTradeoff(code){
   const ymin=tradeoff.eeiMin??0,ymax=tradeoff.eeiMax??1;
   const x=value=>32+index(value)*202,y=value=>226-(value-ymin)/(ymax-ymin)*202;
   const dots=tradeoff.samplePoints.map(([a,b])=>`<circle cx="${x(a).toFixed(1)}" cy="${y(b).toFixed(1)}" r="1.4"/>`).join('');
-  $('tradeoff-plot').innerHTML=`<svg viewBox="0 0 244 266" role="img" aria-label="Selected building EEI and access index against the city reference">
+  $('tradeoff-plot').innerHTML=`<svg viewBox="0 0 244 266" role="img" aria-label="Selected building EEI and metro-normalized access index against the metro reference fit">
     <text class="chart-label" x="32" y="12">${tradeoff.metricScale==='z-score'?'EEI · z-score':'EEI'}</text><g class="chart-grid"><path d="M32 24H234 M32 125H234 M32 226H234"/></g>
     <g class="chart-ticks"><text x="25" y="28" text-anchor="end">${ymax.toFixed(1)}</text><text x="25" y="129" text-anchor="end">${((ymin+ymax)/2).toFixed(1)}</text><text x="25" y="230" text-anchor="end">${ymin.toFixed(1)}</text><text x="32" y="241" text-anchor="middle">0</text><text x="133" y="241" text-anchor="middle">0.5</text><text x="234" y="241" text-anchor="middle">1</text></g>
     <svg x="32" y="24" width="202" height="202" viewBox="32 24 202 202" overflow="hidden"><g class="chart-dots">${dots}</g><path class="chart-fit" d="M32 ${y(tradeoff.intercept+tradeoff.slope*hi)}L234 ${y(tradeoff.intercept+tradeoff.slope*lo)}"/></svg>
-    <circle class="chart-building-halo" cx="${x(item.minutes)}" cy="${y(item.eei)}" r="10"/><circle class="chart-building" cx="${x(item.minutes)}" cy="${y(item.eei)}" r="5"><title>EEI ${item.eei.toFixed(3)} · Access index ${index(item.minutes).toFixed(3)}</title></circle>
-    <text class="chart-label" x="133" y="259" text-anchor="middle">Access index</text></svg>`;
+    <circle class="chart-building-halo" cx="${x(item.minutes)}" cy="${y(item.eei)}" r="10"/><circle class="chart-building" cx="${x(item.minutes)}" cy="${y(item.eei)}" r="5"><title>EEI ${item.eei.toFixed(3)} · Metro-normalized access index ${index(item.minutes).toFixed(3)}</title></circle>
+    <text class="chart-label" x="133" y="259" text-anchor="middle">Metro-normalized access index</text></svg>`;
 }
 function selectBuilding(code,focus=true){
   selectedBuilding=code;selectedLevel=null;layer.highlight.visible=false;$('inspector').scrollTop=0;

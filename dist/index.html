@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Environmental Exposure · 15-minute City</title>
-  <meta name="description" content="Explore accessibility and environmental exposure across U.S. cities, MSA travel-time rings, and real 5 m VoxCity models.">
-  <link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=68cb8647ac">
+  <title>Access–Exposure Trade-offs Across U.S. Cities</title>
+  <meta name="description" content="Explore trade-offs between walking accessibility and residential environmental exposure across U.S. metropolitan areas, walking-time bands, and 5 m VoxCity models.">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=019219aa7a">
   <script src="vendor/maplibre-gl.js"></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
   <div id="overview-switch" class="overview-switch glass" role="group" aria-label="Figure 2 map view"><button id="profile-mode" aria-pressed="true">City profile</button><button id="local-mode" aria-pressed="false">Local trade-off</button></div>
   <div id="city-picker" class="city-picker"><button id="city-search" class="city-search glass" aria-expanded="false" aria-controls="city-menu">Explore a city <span aria-hidden="true">⌄</span></button><div id="city-menu" class="city-menu glass" hidden><input id="city-filter" type="search" placeholder="Find a city" aria-label="Find a city"><div id="city-options" class="city-options" aria-label="Cities"></div></div></div>
   <div id="chip-hint" class="chip-hint" hidden>zoom in to model</div>
-  <div id="city-map-switch" class="city-map-switch glass" role="group" aria-label="CBG map layer" hidden><button id="access-map" aria-pressed="true">Access time</button><button id="eei-map" aria-pressed="false">EEI</button></div>
+  <div id="city-map-switch" class="city-map-switch glass" role="group" aria-label="CBG map layer" hidden><button id="access-map" aria-pressed="true">Walking time</button><button id="eei-map" aria-pressed="false">EEI</button></div>
   <button id="msa-details" class="msa-details glass" hidden>City results</button>
   <div id="metric" class="metric glass" hidden><span class="metric-dot"></span><div id="model-picker" class="model-picker"><button id="model-metric" class="model-trigger" aria-label="Model exposure metric" aria-expanded="false" aria-controls="model-menu"><span id="model-metric-name">Nature view</span><span class="model-chevron" aria-hidden="true">⌄</span></button><div id="model-menu" class="model-menu glass" role="group" aria-label="Exposure metric options" hidden><button data-metric="nature" aria-pressed="true">Nature view</button><button data-metric="openness" aria-pressed="false">Openness</button></div></div><button id="reset" aria-label="Reset model view" title="Reset view">↺</button></div>
   <div id="display-layers" class="display-layers glass" role="group" aria-label="Model visibility" hidden><button id="buildings-toggle" aria-pressed="true">Buildings</button><button id="vegetation-toggle" aria-pressed="true">Tree canopy</button></div>
@@ -24,7 +24,7 @@
     <div id="msa-name" class="msa-name"></div>
     <div class="rank-caption">Compared with U.S. cities</div><div id="city-ranks" class="city-ranks"></div>
     <div id="city-chart" class="city-chart"></div><div id="city-chart-note" class="tradeoff-source"></div>
-    <div class="section-label">Population in 15-min areas with comparable exposure to outer rings</div><div id="ring-loss"></div><div id="loss-note" class="tradeoff-source"></div>
+    <div class="section-label">Preservation capacity</div><div id="loss-note" class="tradeoff-source"></div><div id="ring-loss"></div>
   </aside>
   <div id="value-tooltip" class="glass value-tooltip" hidden></div>
   <div id="cbg-note" class="cbg-note glass" hidden></div>
@@ -36,15 +36,15 @@
     </div>
     <div class="building-summary">
       <div><small id="area-label">Footprint area</small><span id="building-area"></span></div>
-      <div><small>CBG travel time</small><span id="accessibility-value"></span></div>
+      <div><small>Mean walking time (CBG)</small><span id="accessibility-value"></span></div>
     </div>
     <div id="building-hint" class="building-hint" hidden>Click a level to inspect</div>
     <div id="surface-note" class="surface-note" hidden>Level <span id="level-number"></span> · <span id="resolution">5</span> m voxel layer</div>
     <section id="rank-section" class="rank-section" aria-label="Building ranks">
       <div id="building-ranks" class="building-ranks"></div>
     </section>
-    <section id="tradeoff" class="tradeoff" aria-label="Building EEI trade-off position">
-      <div class="tradeoff-heading"><span>EEI trade-off</span><span id="tradeoff-rank"></span></div>
+    <section id="tradeoff" class="tradeoff" aria-label="Building access–exposure trade-off">
+      <div class="tradeoff-heading"><span>Access–exposure trade-off</span><span id="tradeoff-rank"></span></div>
       <div id="tradeoff-plot"></div>
       <div id="eei-ranks" class="building-ranks eei-ranks"></div>
     </section>
@@ -52,8 +52,25 @@
   <div id="legend" class="glass legend" hidden><div class="legend-title"><span id="legend-name">Nature view</span><span id="legend-resolution">5 m</span></div><div class="color-ramp"></div><div class="legend-labels"><span>0%</span><span id="legend-middle">25%</span><span id="legend-high">50%+</span></div><div class="missing"><span></span>No recorded value</div></div>
   <div id="population-legend" class="glass population-legend" hidden></div>
   <div id="overview-legend" class="glass legend"></div>
-  <div id="ring-legend" class="glass legend" hidden><div class="legend-title">CBG access-time rings</div><div class="ring-key"><span style="background:#173b5f"></span>≤15 min</div><div class="ring-key"><span style="background:#2e6f9e"></span>15–30 min</div><div class="ring-key"><span style="background:#91c3e6"></span>30–60 min</div><div class="ring-key"><span style="background:#9db8a7"></span>&gt;60 min</div><div class="tradeoff-source">Unfilled: no EEI data</div></div>
-  <footer><a href="https://seshing.github.io/" target="_blank" rel="noopener">Xiucheng Liang</a><span>· Environmental Exposure ·</span><a href="https://github.com/seshing/environmental-exposure-15-min" target="_blank" rel="noopener">GitHub ↗</a></footer>
-  <script type="module" src="app.js?v=8eef8f7795"></script>
+  <div id="ring-legend" class="glass legend" hidden><div class="legend-title">Walking-time bands</div><div class="ring-key"><span style="background:#173b5f"></span>≤15 min</div><div class="ring-key"><span style="background:#2e6f9e"></span>15–30 min</div><div class="ring-key"><span style="background:#91c3e6"></span>30–60 min</div><div class="ring-key"><span style="background:#9db8a7"></span>&gt;60 min</div><div class="tradeoff-source">Unfilled: no EEI data</div></div>
+  <footer><a href="https://seshing.github.io/" target="_blank" rel="noopener">Xiucheng Liang</a><span>· Environmental Exposure ·</span><a href="https://github.com/seshing/environmental-exposure-15-min" target="_blank" rel="noopener">GitHub ↗</a><button id="guide-replay" class="guide-replay" type="button">Guide</button></footer>
+  <dialog id="site-guide" class="site-guide" aria-labelledby="guide-title" aria-describedby="guide-description">
+    <p id="guide-progress" class="guide-progress"></p>
+    <h1 id="guide-title" tabindex="-1"></h1>
+    <p id="guide-description" class="guide-description"></p>
+    <div id="guide-media" class="guide-media" hidden>
+      <video id="guide-video" class="guide-video" muted playsinline loop preload="none" aria-label="Map interaction demonstration"></video>
+      <div class="guide-playback">
+        <button id="guide-play" type="button">Play</button>
+        <input id="guide-seek" type="range" min="0" max="1" step="any" value="0" aria-label="Video progress" disabled>
+      </div>
+    </div>
+    <div class="guide-actions">
+      <button id="guide-skip" class="guide-skip" type="button">Skip</button>
+      <button id="guide-next" class="guide-next" type="button">Next</button>
+    </div>
+  </dialog>
+  <script defer src="guide.js?v=db21854d66"></script>
+  <script type="module" src="app.js?v=d533b4206f"></script>
 </body>
 </html>

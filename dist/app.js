@@ -1,4 +1,4 @@
-import {createModelViewer} from './model-view.js?v=582a1f0ce3';
+import {createModelViewer} from './model-view.js?v=661c139e4d';
 const $=id=>document.getElementById(id),empty={type:'FeatureCollection',features:[]};
 async function json(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Data unavailable');return response.json();}
 const [index,cities,usa,states]=await Promise.all([json('data/project/index.json'),json('data/project/cities.geojson'),json('data/usa.geojson'),json('data/states.geojson')]);
@@ -56,7 +56,7 @@ function applyCityFilter(){
   clearHover();
 }
 function renderOverviewLegend(){
-  $('overview-legend').innerHTML=mode==='profile'?`<div class="legend-title">City profile</div><div class="bivariate-key">${[3,2,1].map(y=>[1,2,3].map(x=>{const color=index.bivariatePalette[x+'_'+y];return `<button data-color="${color}" style="background:${color}" aria-label="Accessibility ${['low','medium','high'][x-1]}, EEI ${['low','medium','high'][y-1]}" aria-pressed="${selectedColor===color}"></button>`;}).join('')).join('')}</div><div class="key-axis">EEI ↑ &nbsp; Accessibility →</div>`:`<div class="legend-title">Local r</div><div class="correlation-ramp"></div><div class="legend-labels"><span>−0.8</span><span>−0.4</span><span>0</span></div><div class="missing">p &lt; 0.01</div>`;
+  $('overview-legend').innerHTML=mode==='profile'?`<div class="legend-title">City profile</div><div class="bivariate-key">${[3,2,1].map(y=>[1,2,3].map(x=>{const color=index.bivariatePalette[x+'_'+y];return `<button data-color="${color}" style="background:${color}" aria-label="Accessibility ${['low','medium','high'][x-1]}, EEI ${['low','medium','high'][y-1]}" aria-pressed="${selectedColor===color}"></button>`;}).join('')).join('')}</div><div class="key-axis">EEI ↑ &nbsp; Accessibility →</div>`:`<div class="legend-title">Within-metro correlation (r)</div><div class="correlation-ramp"></div><div class="legend-labels"><span>−0.8</span><span>−0.4</span><span>0</span></div><div class="missing">p &lt; 0.01</div>`;
   for(const button of $('overview-legend').querySelectorAll('[data-color]'))button.onclick=()=>{selectedColor=selectedColor===button.dataset.color?null:button.dataset.color;applyCityFilter();renderOverviewLegend();};
   $('population-legend').innerHTML='<div class="legend-title">Population</div><div class="population-key"><span><i style="width:7px;height:7px"></i>&lt;0.25M</span><span><i style="width:16px;height:16px"></i>1–2M</span><span><i style="width:23px;height:23px"></i>2–5M</span><span><i style="width:29px;height:29px"></i>&gt;5M</span></div>';
 }
@@ -76,7 +76,7 @@ function cityPanel(city,metro){
   const percentile=key=>100*index.cities.filter(c=>c[key]<city[key]).length/index.cities.length;
   const scale=(key,name)=>{const value=percentile(key);return `<div class="rank-heading"><span>${name}</span><strong>P${Math.round(value)}</strong></div><svg viewBox="0 0 290 48" role="img" aria-label="${name}: higher than ${value.toFixed(1)} percent of U.S. cities"><path class="percentile-track" d="M10 12H280"/><circle class="rank-point" data-label="${name}" data-value="${city[key]}" cx="${10+value*2.7}" cy="12" r="5" fill="${city.bivariate}"><title>${value.toFixed(1)}th percentile · raw value ${label(city[key])}</title></circle><g class="chart-label"><text x="10" y="39">0</text><text x="145" y="39" text-anchor="middle">50</text><text x="280" y="39" text-anchor="end">100</text></g></svg>`;};
   $('city-title').textContent=city.shortName;$('msa-name').textContent=city.name;
-  $('city-ranks').innerHTML=scale('access','Accessibility')+scale('eei','Environmental exposure');
+  $('city-ranks').innerHTML=scale('access','Accessibility')+scale('eei','Environmental Exposure Index (EEI)');
   for(const point of $('city-ranks').querySelectorAll('.rank-point')){
     point.onmouseenter=point.onmousemove=event=>{const tip=$('value-tooltip');tip.textContent=point.dataset.label+' · z-score '+Number(point.dataset.value).toFixed(3);tip.hidden=false;tip.style.left=Math.min(event.clientX+12,innerWidth-195)+'px';tip.style.top=Math.max(8,event.clientY-44)+'px';};
     point.onmouseleave=()=>{$('value-tooltip').hidden=true;};
@@ -85,9 +85,9 @@ function cityPanel(city,metro){
   const rows=[['mid15_30','15–30 min'],['mid30_60','30–60 min'],['outside60','>60 min']];
   const values=rows.map(([key])=>metro.preservation?.[key]);
   if(values.some(Number.isFinite)){
-    $('ring-loss').innerHTML=`<svg viewBox="0 0 290 54" role="img" aria-label="Percentage of the 15-minute population matching or exceeding outer-ring relative exposure"><path class="percentile-track" d="M10 15H280"/>${values.map((v,i)=>Number.isFinite(v)?`<circle cx="${10+Math.min(v,50)*5.4}" cy="15" r="4.5" fill="${ringColors[rows[i][0]]}" stroke="white" stroke-width="1"><title>${rows[i][1]}: ${v.toFixed(1)}% of the 15-minute population has relative exposure ≥ 1 against the outer ring</title></circle>${v>50?`<path d="M281 10L287 15L281 20" fill="none" stroke="${ringColors[rows[i][0]]}"/>`:""}`:'').join('')}<g class="chart-label"><text x="10" y="44">0%</text><text x="145" y="44" text-anchor="middle">25%</text><text x="280" y="44" text-anchor="end">50%</text></g></svg><div class="capacity-key">${rows.map(([key,name],i)=>`<span><i style="background:${ringColors[key]}"></i>${name}<strong>${Number.isFinite(values[i])?values[i].toFixed(1)+'%':'—'}</strong></span>`).join('')}</div>`;
+    $('ring-loss').innerHTML=`<svg viewBox="0 0 290 54" role="img" aria-label="Share of residents in the 15-minute zone meeting or exceeding each outer-band exposure benchmark"><path class="percentile-track" d="M10 15H280"/>${values.map((v,i)=>Number.isFinite(v)?`<circle cx="${10+Math.min(v,50)*5.4}" cy="15" r="4.5" fill="${ringColors[rows[i][0]]}" stroke="white" stroke-width="1"><title>${rows[i][1]}: ${v.toFixed(1)}% of residents in the 15-minute zone meet the outer-band exposure benchmark</title></circle>${v>50?`<path d="M281 10L287 15L281 20" fill="none" stroke="${ringColors[rows[i][0]]}"/>`:""}`:'').join('')}<g class="chart-label"><text x="10" y="44">0%</text><text x="145" y="44" text-anchor="middle">25%</text><text x="280" y="44" text-anchor="end">50%</text></g></svg><div class="capacity-key">${rows.map(([key,name],i)=>`<span><i style="background:${ringColors[key]}"></i>${name}<strong>${Number.isFinite(values[i])?values[i].toFixed(1)+'%':'—'}</strong></span>`).join('')}</div>`;
   }else $('ring-loss').textContent='Unavailable';
-  $('loss-note').textContent='';
+  $('loss-note').textContent=values.some(Number.isFinite)?'Share of residents in the 15-minute zone whose combined nature exposure and openness meet or exceed each outer-band benchmark.':'';
   $('city-panel').hidden=false;document.body.classList.add('has-msa-details');
 }
 async function openCity(id,push=true){
@@ -122,9 +122,9 @@ function renderCityMap(){
   map.setPaintProperty('rings-fill','fill-color',color);
   const filters=selectedEEI==null||cityMapMode!=='eei'?null:['all',['==',['get','hasExposure'],true],...(selectedEEI===0?[]:[['>=',['get','eei'],breaks[selectedEEI-1]]]),...(selectedEEI===colors.length-1?[]:[['<',['get','eei'],breaks[selectedEEI]]])];
   map.setFilter('rings-fill',filters);
-  if(cityMapMode==='access')$('ring-legend').innerHTML='<div class="legend-title">CBG access-time rings</div>'+[['inside15','≤15 min'],['mid15_30','15–30 min'],['mid30_60','30–60 min'],['outside60','>60 min']].map(([key,name])=>`<div class="ring-key"><span style="background:${ringColors[key]}"></span>${name}</div>`).join('')+'<div class="tradeoff-source">Unfilled: no EEI data</div>';
+  if(cityMapMode==='access')$('ring-legend').innerHTML='<div class="legend-title">Walking-time bands</div>'+[['inside15','≤15 min'],['mid15_30','15–30 min'],['mid30_60','30–60 min'],['outside60','>60 min']].map(([key,name])=>`<div class="ring-key"><span style="background:${ringColors[key]}"></span>${name}</div>`).join('')+'<div class="tradeoff-source">Unfilled: no EEI data</div>';
   else{
-    $('ring-legend').innerHTML='<div class="legend-title">CBG EEI · z-score</div><div class="eei-key">'+colors.map((color,i)=>`<button data-eei="${i}" aria-pressed="${selectedEEI===i}"><i style="background:${color}"></i>${['Very low','Low','Medium','High','Very high'][i]}</button>`).join('')+'</div><div class="tradeoff-source">National CBG quintiles · no data unfilled</div>';
+    $('ring-legend').innerHTML='<div class="legend-title">CBG Environmental Exposure Index (EEI)</div><div class="eei-key">'+colors.map((color,i)=>`<button data-eei="${i}" aria-pressed="${selectedEEI===i}"><i style="background:${color}"></i>${['Very low','Low','Medium','High','Very high'][i]}</button>`).join('')+'</div><div class="tradeoff-source">National CBG quintiles · unfilled: no EEI data</div>';
     for(const button of $('ring-legend').querySelectorAll('[data-eei]'))button.onclick=()=>{const value=Number(button.dataset.eei);selectedEEI=selectedEEI===value?null:value;renderCityMap();};
   }
 }
