@@ -61,11 +61,27 @@
 .site-guide h1{margin:0;font-size:clamp(22px,4vw,29px);line-height:1.2;font-weight:600;letter-spacing:-.03em}
 .site-guide h1:focus{outline:none}
 .guide-description{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
-.guide-media{position:relative;overflow:hidden;margin-top:18px;border-radius:12px;background:#edf1ed}
-.guide-video{display:block;width:100%;max-height:49dvh;aspect-ratio:2878 / 1492}
-.guide-playback{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:8px;padding:14px 12px 4px;background:linear-gradient(transparent,#fffffff2 58%,#fff)}
-.guide-playback button{width:48px;min-height:32px;padding:0;border:0;background:none;color:var(--text);font-size:11px;font-weight:600}
-.guide-playback input{flex:1;min-width:0;margin:0;accent-color:var(--accent);cursor:pointer}
+.guide-media{margin-top:16px}
+.guide-screen{--tall:min(54dvh,max(190px,100dvh - 345px));width:min(100%,calc(var(--tall)*1.6));margin:auto;overflow:hidden;border-radius:12px;background:#edf1ed;box-shadow:0 0 0 1px #293d3314}
+.guide-video{display:block;width:100%;aspect-ratio:8/5}
+.guide-playback{display:flex;align-items:flex-start;gap:10px;margin-top:12px}
+.guide-playback>button{flex:none;width:52px;height:30px;padding:0;border:1px solid #293d3318;border-radius:9px;background:none;color:var(--text);font-size:11px;font-weight:600}
+/* One entry per action: the current one is lit and its bar fills as the clip plays. */
+.guide-chapters{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0;padding:0;list-style:none}
+.guide-chapters button{display:grid;grid-template-columns:auto 1fr;gap:8px 7px;width:100%;padding:0;border:0;background:none;text-align:left;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.chapter-bar{grid-column:1/-1;height:4px;border-radius:4px;background:linear-gradient(var(--accent),var(--accent)) left/calc(var(--share,0)*100%) 100% no-repeat #17806c1f}
+.chapter-number{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#17806c1a;color:var(--accent);font-size:10.5px;font-weight:600}
+.guide-chapters [aria-current] button{color:var(--text);font-weight:600}
+.guide-chapters [aria-current] .chapter-number{background:var(--accent);color:#fff}
+@media(hover:hover){.guide-chapters button:hover{color:var(--text)}}
+/* Phones show the current action as one full line; the bars stay tappable. */
+@media(max-width:700px){
+ .guide-chapters{position:relative;gap:6px;padding-bottom:44px}
+ .guide-chapters button{min-height:30px;align-content:start}
+ .chapter-number,.chapter-text{display:none}
+ .guide-chapters [aria-current] .chapter-number{display:grid;position:absolute;left:0;top:16px}
+ .guide-chapters [aria-current] .chapter-text{display:block;position:absolute;left:26px;right:0;top:15px;font-size:14px}
+}
 .guide-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:18px}
 .guide-actions button{border:0;border-radius:10px;padding:9px 16px;font-size:13px}
 .guide-skip{background:transparent;color:var(--muted)}
@@ -107,3 +123,10 @@
 @media(max-width:700px){.maplibregl-ctrl-bottom-right>.maplibregl-ctrl-attrib.maplibregl-compact-show{width:max-content;max-width:calc(100vw - 28px)}}
 /* On tall phones the card uses the free space above the map. */
 @media(max-width:700px) and (min-height:740px){.welcome{top:182px;right:14px;bottom:auto}}
+
+/* Drawn arrows and close marks: the text symbols sit below the middle of their line. */
+.city-search span,.model-chevron{flex:none;width:10px;height:6px;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b756f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.panel-heading button{flex:none;width:24px;height:24px;margin-right:-5px;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9m0-9l-9 9' fill='none' stroke='%236b756f' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center/12px no-repeat}
+/* The city name moves to the left of its dot when the right edge would cut it off. */
+.map-hover.to-left .hover-label{left:auto;right:calc(var(--dot-radius) + 14px)}
+.map-hover.to-left:not(.is-visible) .hover-label{transform:translate(18px,-50%)}

@@ -9,6 +9,8 @@ A local, static research website with a minimal white interface.
 
 The first visit shows one small card beside the map; **Quick tour** (or **Guide** in the footer) opens the four-step guide. Hovering a city marks its class in the key, and hovering a class lifts its cities. The city panel opens with a one-sentence result taken from the same percentiles; hovering a point in its chart names the city and clicking opens it. Phones keep both keys behind a **Legend** button. Model downloads show their progress.
 
+The guide clips are recorded from the real page by `scripts/record_guide.mjs` (Node, Chrome and ffmpeg): it draws the pointer, click rings and outlines, and prints the time each action starts. After re-recording, copy those times into `clips` in `dist/guide.js`, where the captions below the video live.
+
 ## Local preview
 
 ```bash

@@ -26,7 +26,9 @@ function clearHover(){
   if(hovered&&map.getSource(hovered.source))map.setFeatureState({source:hovered.source,id:hovered.id},{hover:false});
   hovered=null;$('map-hover').classList.remove('is-visible');$('map-hover').setAttribute('aria-hidden','true');map.getCanvas().style.cursor='';
 }
-function positionHover(){if(hovered){const point=map.project(hovered.coordinates);$('map-hover').style.left=point.x+'px';$('map-hover').style.top=point.y+'px';}}
+function positionHover(){if(hovered){const point=map.project(hovered.coordinates);$('map-hover').style.left=point.x+'px';$('map-hover').style.top=point.y+'px';
+  const room=parseFloat($('map-hover').style.getPropertyValue('--dot-radius'))+14+$('map-hover').querySelector('.hover-label').offsetWidth+8;
+  $('map-hover').classList.toggle('to-left',point.x+room>innerWidth&&point.x>room);}}
 function hoverColor(p){
   if(mode==='profile')return p.bivariate;
   const colors=[[8,48,107],[107,174,214],[247,251,255]],i=Number(p.r)<-.4?0:1,t=Math.max(0,Math.min(1,(Number(p.r)-[-.8,-.4][i])/.4));

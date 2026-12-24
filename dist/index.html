@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Access–Exposure Trade-offs Across U.S. Cities</title>
   <meta name="description" content="Explore trade-offs between walking accessibility and residential environmental exposure across U.S. metropolitan areas, walking-time bands, and 5 m VoxCity models.">
-  <link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=20261224b">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=20261224f">
   <script src="vendor/maplibre-gl.js"></script>
 </head>
 <body>
@@ -62,14 +62,14 @@
     <div class="welcome-actions"><button id="welcome-tour" type="button">Quick tour</button><button id="welcome-close" class="guide-next" type="button">Explore</button></div>
   </section>
   <dialog id="site-guide" class="site-guide" aria-labelledby="guide-title" aria-describedby="guide-description">
-    <p id="guide-progress" class="guide-progress"></p>
+    <p id="guide-progress" class="guide-progress" role="img"></p>
     <h1 id="guide-title" tabindex="-1"></h1>
     <p id="guide-description" class="guide-description"></p>
     <div id="guide-media" class="guide-media" hidden>
-      <video id="guide-video" class="guide-video" muted playsinline loop preload="none" aria-label="Map interaction demonstration"></video>
+      <div class="guide-screen"><video id="guide-video" class="guide-video" muted playsinline loop preload="none" aria-label="Map interaction demonstration"></video></div>
       <div class="guide-playback">
         <button id="guide-play" type="button">Play</button>
-        <input id="guide-seek" type="range" min="0" max="1" step="any" value="0" aria-label="Video progress" disabled>
+        <ol id="guide-chapters" class="guide-chapters"></ol>
       </div>
     </div>
     <div class="guide-actions">
@@ -77,7 +77,7 @@
       <button id="guide-next" class="guide-next" type="button">Next</button>
     </div>
   </dialog>
-  <script defer src="guide.js?v=20261224a"></script>
-  <script type="module" src="app.js?v=20261224b"></script>
+  <script defer src="guide.js?v=20261224i"></script>
+  <script type="module" src="app.js?v=20261224c"></script>
 </body>
 </html>
