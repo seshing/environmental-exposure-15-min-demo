@@ -7,6 +7,8 @@ A local, static research website with a minimal white interface.
 - **Chip:** 30 cities each display one verified 5 m chip. Washington retains `chip_64482_pid_103_36`; the other 29 cities were selected from the largest Figure 3 eligible metros. The chip lies near the median location of each city’s 50 most accessible CBGs. Cities with models have a `3D` label in the city menu. Click the softly glowing green point to enter its model.
 - **5 m model:** switch **Nature view / Openness**. Click a building to focus it and see its mean, ID and footprint area; click again to inspect a 5 m voxel layer. Building and tree-canopy visibility are independent, and hiding canopy retains grass. Voxel layers are not surveyed floors.
 
+The first visit shows one small card beside the map; **Quick tour** (or **Guide** in the footer) opens the four-step guide. Hovering a city marks its class in the key, and hovering a class lifts its cities. The city panel opens with a one-sentence result taken from the same percentiles; hovering a point in its chart names the city and clicking opens it. Phones keep both keys behind a **Legend** button. Model downloads show their progress.
+
 ## Local preview
 
 ```bash

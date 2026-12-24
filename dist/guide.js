@@ -13,11 +13,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const steps = [
   ['Access–Exposure Trade-offs Across U.S. Cities',
-    'Explore how walking access to daily destinations relates to residential nature exposure and openness. The Environmental Exposure Index (EEI) gives equal weight to both after standardization.'],
+    'Explore how walking access to daily destinations relates to residential nature exposure and openness. The Environmental Exposure Index (EEI) combines nature exposure and openness.'],
   ['Explore the U.S.',
-    'City profile compares metropolitan areas by accessibility and EEI (Fig. 2b). Local trade-off shows how the two correlate across census block groups within each metro area (Fig. 2d). Select a city dot to zoom in.', 'national'],
+    'City profile compares metropolitan areas by accessibility and EEI. Local trade-off shows how the two correlate across census block groups within each metro area. Select a city dot to zoom in.', 'national'],
   ['Explore a city',
-    'Explore walking-time bands based on mean walking time across nine destination categories. Preservation capacity shows the share of residents in the 15-minute zone who meet each outer-band exposure benchmark (Fig. 3b). Select a green point to open a 3D model.', 'city'],
+    'Explore walking-time bands based on mean walking time across nine destination categories. Preservation capacity shows the share of residents in the 15-minute zone who meet each outer-band exposure benchmark. Select a green point to open a 3D model.', 'city'],
   ['Explore Buildings',
     'Select a building to compare its EEI and accessibility with the metro reference. Select a 5 m model layer to see nature view (exposure to trees, grass and water) and openness (unobstructed view distance).', 'building'],
 ];
@@ -84,4 +84,14 @@ guide.addEventListener('close', () => {
 
 let seen = false;
 try { seen = localStorage.getItem(storageKey) === '1'; } catch {}
-if (!seen && !location.hash) openGuide();
+// First visit: a small card beside the map; the full guide opens from it or from the footer.
+const welcome = document.querySelector('#welcome');
+function closeWelcome() {
+  if (welcome.hidden) return;
+  welcome.hidden = true;
+  try { localStorage.setItem(storageKey, '1'); } catch {}
+}
+document.querySelector('#welcome-close').onclick = closeWelcome;
+document.querySelector('#welcome-tour').onclick = () => { closeWelcome(); openGuide(); };
+document.addEventListener('city-opened', closeWelcome);
+if (!seen && !location.hash) welcome.hidden = false;

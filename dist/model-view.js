@@ -18,19 +18,32 @@ function updateVisibility(){
 }
 $('buildings-toggle').onclick=()=>{showBuildings=!showBuildings;updateVisibility();};
 $('vegetation-toggle').onclick=()=>{showVegetation=!showVegetation;updateVisibility();};
+// Show how much of the model has arrived; the total is known once every file has answered.
+function trackDownload(count){
+  const bar=$('loading-bar');let known=0,total=0,received=0;
+  bar.hidden=false;bar.style.setProperty('--progress',0);
+  return{
+    expect(bytes){known++;total=bytes>0?total+bytes:NaN;},
+    add(bytes,active){received+=bytes;if(!active||known<count||!Number.isFinite(total))return;const share=Math.min(1,received/total);bar.style.setProperty('--progress',share);$('loading-text').textContent='Loading 5 m model · '+Math.round(share*100)+'%';}
+  };
+}
 async function loadModel(){
   const version=loadVersion,manifest=model,base=modelBase;
   if(modelData)return modelData;
-  if(!loadPromise)loadPromise=Promise.all(Object.entries(manifest.assets).map(async([key,file])=>{const response=await fetch(base+file);if(!response.ok)throw Error('Model data unavailable');const buffer=file.endsWith('.gz')?await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await response.arrayBuffer();return[key,buffer];})).then(entries=>{
+  if(!loadPromise){const files=Object.entries(manifest.assets),progress=trackDownload(files.length);loadPromise=Promise.all(files.map(async([key,file])=>{const response=await fetch(base+file);if(!response.ok)throw Error('Model data unavailable');
+    // Without a usable length (or with transparent compression) the plain loading text stays.
+    progress.expect(response.headers.get('content-encoding')?0:Number(response.headers.get('content-length')));
+    const counted=response.body.pipeThrough(new TransformStream({transform(chunk,controller){progress.add(chunk.byteLength,version===loadVersion&&inRegion);controller.enqueue(chunk);}}));
+    const buffer=await new Response(file.endsWith('.gz')?counted.pipeThrough(new DecompressionStream('gzip')):counted).arrayBuffer();return[key,buffer];})).then(entries=>{
     const buffers=Object.fromEntries(entries);const constructors={float32:Float32Array,uint16:Uint16Array,uint32:Uint32Array,uint8:Uint8Array};const attributes={};
     for(const [name,info] of Object.entries(manifest.attributes))attributes[name]=new constructors[info.type](buffers.surfaceData,info.offset,info.count);
     const Positions=constructors[manifest.positionType||'float32'];
     const loaded={positions:new Positions(buffers.surfaces),context:new Positions(buffers.context),contextColors:new Uint8Array(buffers.contextColors),contextBuildings:new Uint16Array(buffers.contextBuildings),attributes,rawValues:{nature:attributes.values,openness:attributes.openness}};if(version===loadVersion)modelData=loaded;return loaded;
-  });
+  });}
   return loadPromise;
 }
 async function openChip(url){
-  const version=++loadVersion;activeChip=url;$('retry').onclick=()=>{loadPromise=null;openChip(activeChip);};closeDetails();inRegion=true;$('metric').hidden=false;$('display-layers').hidden=false;$('retry').hidden=true;$('loading-text').textContent='Loading 5 m model';$('loading').hidden=false;
+  const version=++loadVersion;activeChip=url;$('retry').onclick=()=>{loadPromise=null;openChip(activeChip);};closeDetails();inRegion=true;$('metric').hidden=false;$('display-layers').hidden=false;$('retry').hidden=true;$('loading-text').textContent='Loading 5 m model';$('loading-bar').hidden=true;$('loading').hidden=false;
   try{
     if(!model||modelBase!==url.slice(0,url.lastIndexOf('/')+1)){
       if(layer){map.removeLayer('voxcity-model');layer=null;}model=null;region=null;tradeoff=null;modelData=null;loadPromise=null;modelBase=url.slice(0,url.lastIndexOf('/')+1);
@@ -42,7 +55,7 @@ async function openChip(url){
     data.attributes.values=data.rawValues[activeMetric];
     if(!layer){layer=createModelLayer(data);map.addLayer(layer);}else map.setLayoutProperty('voxcity-model','visibility','visible');
     $('loading').hidden=true;updateLegend();updateVisibility();
-  }catch(error){if(!inRegion||version!==loadVersion)return;$('loading-text').textContent='Model unavailable';$('retry').hidden=false;console.error(error.message);}
+  }catch(error){if(!inRegion||version!==loadVersion)return;$('loading-text').textContent='Model unavailable';$('loading-bar').hidden=true;$('retry').hidden=false;console.error(error.message);}
 }
 function checkJSON(response){if(!response.ok)throw Error('Data unavailable');return response.json();}
 function updateLegend(){
@@ -192,5 +205,5 @@ map.on('click',event=>{
   }
 });
 
-return {open:openChip,hide(){++loadVersion;loadPromise=null;closeMetricMenu();inRegion=false;closeDetails();$('metric').hidden=true;$('display-layers').hidden=true;$('legend').hidden=true;$('loading').hidden=true;if(layer)map.setLayoutProperty('voxcity-model','visibility','none');},close:closeDetails};
+return {open:openChip,hide(){++loadVersion;loadPromise=null;closeMetricMenu();inRegion=false;closeDetails();$('metric').hidden=true;$('display-layers').hidden=true;$('legend').hidden=true;$('loading').hidden=true;$('loading-bar').hidden=true;if(layer)map.setLayoutProperty('voxcity-model','visibility','none');},close:closeDetails};
 }

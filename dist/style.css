@@ -73,3 +73,37 @@
 .guide-next:hover{background:#125948}
 .guide-replay{border:0;background:transparent;padding:0;font:inherit;color:inherit}
 .guide-replay:hover{color:var(--accent)}
+
+/* First visit: the map stays in view beside one small card. */
+.welcome{position:absolute;top:25px;right:25px;z-index:4;width:310px;padding:18px 20px;animation:appear .4s .5s ease-out backwards}
+.welcome h1{margin:0;font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-.2px}
+.welcome p{margin:9px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
+.welcome-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.welcome-actions button{border:0;border-radius:10px;padding:8px 13px;font-size:12px;background:transparent;color:var(--muted)}
+.welcome-actions .guide-next{background:#176d5b;color:#fff;min-width:0}.welcome-actions .guide-next:hover{background:#125948}
+
+/* City result in one sentence, details below. */
+.city-headline{margin:0 0 4px;font-size:14px;line-height:1.55;color:var(--text)}.city-headline strong{font-weight:600;color:#187762}
+.city-panel .rank-caption{margin:12px 0 10px}
+.city-chart circle[data-city]{transition:opacity .15s}.city-chart circle.is-hovered{opacity:1;stroke:#263630;stroke-width:1.3}
+
+/* The key and the map point at each other. */
+.bivariate-key button.is-linked{transform:scale(1.18);outline:2px solid #34453d;outline-offset:1px}
+.legend:empty{display:none}
+
+.loading{flex-wrap:wrap}
+.loading-bar{flex-basis:100%;height:3px;border-radius:3px;background:linear-gradient(var(--accent),var(--accent)) left/calc(var(--progress,0)*100%) 100% no-repeat #17806c1f;transition:background-size .2s}
+
+.legend-toggle{display:none}
+@media(max-width:700px){
+ .legend-toggle{display:block;position:absolute;left:14px;bottom:62px;z-index:4;padding:11px 16px;font-size:12px;color:#226957}
+ body:not(.legend-open) #overview-legend,body:not(.legend-open) #population-legend{display:none}
+ #population-legend{bottom:112px}#overview-legend{bottom:206px}
+ .welcome{top:auto;right:70px;left:14px;bottom:112px;width:auto;padding:15px 17px}
+ body.legend-open .welcome{display:none}
+ footer{bottom:32px}.legend,.population-legend{margin-bottom:0}
+ .maplibregl-ctrl-bottom-right{bottom:62px}.maplibregl-ctrl-bottom-right>.maplibregl-ctrl-attrib{top:calc(100% + 33px)}
+}
+@media(max-width:700px){.maplibregl-ctrl-bottom-right>.maplibregl-ctrl-attrib.maplibregl-compact-show{width:max-content;max-width:calc(100vw - 28px)}}
+/* On tall phones the card uses the free space above the map. */
+@media(max-width:700px) and (min-height:740px){.welcome{top:182px;right:14px;bottom:auto}}

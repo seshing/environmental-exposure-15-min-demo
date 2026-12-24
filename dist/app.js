@@ -1,6 +1,6 @@
-import {createModelViewer} from './model-view.js?v=661c139e4d';
+import {createModelViewer} from './model-view.js?v=20261224b';
 const $=id=>document.getElementById(id),empty={type:'FeatureCollection',features:[]};
-async function json(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Data unavailable');return response.json();}
+async function json(url){const response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw Error('Data unavailable');return response.json();}
 const [index,cities,usa,states]=await Promise.all([json('data/project/index.json'),json('data/project/cities.geojson'),json('data/usa.geojson'),json('data/states.geojson')]);
 const cityById=new Map(index.cities.map(city=>[city.id,city]));
 const modelCities=new Set(index.chips.map(chip=>chip.city));
@@ -12,7 +12,16 @@ const viewer=createModelViewer(map),metroCache=new Map();let stage='us',currentC
 const ringColors={inside15:'#173b5f',mid15_30:'#2e6f9e',mid30_60:'#91c3e6',outside60:'#9db8a7',missing:'#c4cbc7'};
 const citySizes=[[0,3.4],[250000,4.7],[500000,6.6],[1000000,8.1],[2000000,11.4],[5000000,14.7]];
 let hovered=null,hoverFrame;
+// Map and key point at each other: a hovered city marks its class, a hovered class lifts its cities.
+function markClass(color){for(const cell of $('overview-legend').querySelectorAll('[data-color]'))cell.classList.toggle('is-linked',cell.dataset.color===color);}
+function liftClass(color){
+  const faded=color?['case',['==',['get','bivariate'],color],.95,.1]:.9;
+  map.setPaintProperty('cities','circle-opacity',['case',['boolean',['feature-state','hover'],false],0,faded]);
+  map.setPaintProperty('cities','circle-stroke-opacity',['case',['boolean',['feature-state','hover'],false],0,color?['case',['==',['get','bivariate'],color],1,.15]:1]);
+  map.setPaintProperty('city-model-glow','circle-opacity',color?['case',['==',['get','bivariate'],color],.28,0]:.28);
+}
 function clearHover(){
+  markClass(null);
   cancelAnimationFrame(hoverFrame);
   if(hovered&&map.getSource(hovered.source))map.setFeatureState({source:hovered.source,id:hovered.id},{hover:false});
   hovered=null;$('map-hover').classList.remove('is-visible');$('map-hover').setAttribute('aria-hidden','true');map.getCanvas().style.cursor='';
@@ -29,6 +38,7 @@ function showHover(feature,source){
   if(hovered?.id===id&&hovered.source===source){positionHover();return;}
   clearHover();hovered={source,id,coordinates:feature.geometry.coordinates};map.setFeatureState({source,id},{hover:true});
   const city=source==='cities'?cityById.get(p.id):null;
+  if(city&&mode==='profile')markClass(city.bivariate);
   const cityName=city?.name.split(',')[0].trim(),state=city?.name.split(',').slice(1).join(',').trim();
   $('hover-title').textContent=city?cityName:'Zoom in to model';$('hover-state').textContent=city?state:'';
   const radius=city?citySizes.reduce((v,[min,size])=>p.population>=min?size:v,3.4):6;
@@ -46,7 +56,7 @@ function setMode(next){
   mode=next;$('profile-mode').setAttribute('aria-pressed',String(mode==='profile'));$('local-mode').setAttribute('aria-pressed',String(mode==='local'));
   map.setPaintProperty('city-model-glow','circle-color',mode==='profile'?['get','bivariate']:['interpolate',['linear'],['get','r'],-.8,'#08306b',-.4,'#6baed6',0,'#f7fbff']);
   map.setPaintProperty('cities','circle-color',mode==='profile'?['get','bivariate']:['interpolate',['linear'],['get','r'],-.8,'#08306b',-.4,'#6baed6',0,'#f7fbff']);
-  applyCityFilter();renderOverviewLegend();
+  liftClass(null);applyCityFilter();renderOverviewLegend();
 }
 function applyCityFilter(){
   const cityFilter=mode==='profile'?(selectedColor?['==',['get','bivariate'],selectedColor]:null):['==',['get','significant'],true];
@@ -57,25 +67,49 @@ function applyCityFilter(){
 }
 function renderOverviewLegend(){
   $('overview-legend').innerHTML=mode==='profile'?`<div class="legend-title">City profile</div><div class="bivariate-key">${[3,2,1].map(y=>[1,2,3].map(x=>{const color=index.bivariatePalette[x+'_'+y];return `<button data-color="${color}" style="background:${color}" aria-label="Accessibility ${['low','medium','high'][x-1]}, EEI ${['low','medium','high'][y-1]}" aria-pressed="${selectedColor===color}"></button>`;}).join('')).join('')}</div><div class="key-axis">EEI ↑ &nbsp; Accessibility →</div>`:`<div class="legend-title">Within-metro correlation (r)</div><div class="correlation-ramp"></div><div class="legend-labels"><span>−0.8</span><span>−0.4</span><span>0</span></div><div class="missing">p &lt; 0.01</div>`;
-  for(const button of $('overview-legend').querySelectorAll('[data-color]'))button.onclick=()=>{selectedColor=selectedColor===button.dataset.color?null:button.dataset.color;applyCityFilter();renderOverviewLegend();};
+  for(const button of $('overview-legend').querySelectorAll('[data-color]')){button.onclick=()=>{selectedColor=selectedColor===button.dataset.color?null:button.dataset.color;liftClass(null);applyCityFilter();renderOverviewLegend();};button.onpointerenter=event=>{if(event.pointerType==='mouse'&&!selectedColor)liftClass(button.dataset.color);};button.onpointerleave=()=>liftClass(null);}
   $('population-legend').innerHTML='<div class="legend-title">Population</div><div class="population-key"><span><i style="width:7px;height:7px"></i>&lt;0.25M</span><span><i style="width:16px;height:16px"></i>1–2M</span><span><i style="width:23px;height:23px"></i>2–5M</span><span><i style="width:29px;height:29px"></i>&gt;5M</span></div>';
 }
 function overview(push=true){
-  ++requestId;document.body.classList.remove('has-msa-details');stage='us';currentCity=null;currentMetro=null;viewer.hide();clearHover();$('city-panel').hidden=true;$('ring-legend').hidden=true;$('cbg-note').hidden=true;$('msa-details').hidden=true;$('city-map-switch').hidden=true;$('chip-hint').hidden=true;$('back').hidden=true;$('location').textContent='United States';$('overview-switch').hidden=false;$('city-picker').hidden=false;$('overview-legend').hidden=false;$('population-legend').hidden=false;$('loading').hidden=true;
+  ++requestId;document.body.classList.remove('has-msa-details');stage='us';currentCity=null;currentMetro=null;viewer.hide();clearHover();$('city-panel').hidden=true;$('ring-legend').hidden=true;$('cbg-note').hidden=true;$('msa-details').hidden=true;$('city-map-switch').hidden=true;$('chip-hint').hidden=true;$('legend-toggle').hidden=false;$('back').hidden=true;$('location').textContent='United States';$('overview-switch').hidden=false;$('city-picker').hidden=false;$('overview-legend').hidden=false;$('population-legend').hidden=false;$('loading').hidden=true;
   showLayers(['cities','city-model-glow','state-outline'],true);showLayers(['msa-fill','msa-line','rings-fill','rings-line','chip-point','chip-glow','region-outline'],false);map.getSource('region').setData(empty);fitUS(800);if(push)writeRoute('');
 }
+let tipTimer;
 function cityChart(city){
+  clearTimeout(tipTimer);
   const limits=key=>{const values=index.cities.map(c=>c[key]),min=Math.min(...values),max=Math.max(...values),pad=(max-min)*.07;return [Math.floor((min-pad)*20)/20,Math.ceil((max+pad)*20)/20];};
   const [xmin,xmax]=limits('access'),[ymin,ymax]=limits('eei');
   const x=v=>36+(v-xmin)/(xmax-xmin)*224,y=v=>250-(v-ymin)/(ymax-ymin)*224;
-  const dots=index.cities.map(c=>`<circle cx="${x(c.access)}" cy="${y(c.eei)}" r="2.5" fill="${c.bivariate}" opacity=".55"><title>${c.name}</title></circle>`).join('');
+  const dots=index.cities.map(c=>`<circle cx="${x(c.access)}" cy="${y(c.eei)}" r="2.5" fill="${c.bivariate}" opacity=".55" data-city="${c.id}"/>`).join('');
   $('city-chart').innerHTML=`<svg viewBox="0 0 290 290" role="img" aria-label="Figure 2a national city accessibility and EEI; ${city.shortName} highlighted"><g class="chart-grid"><path d="M36 26H260 M36 138H260 M36 250H260 M36 26V250 M148 26V250 M260 26V250"/></g>${dots}<circle class="chart-building-halo" style="fill:${city.bivariate}" cx="${x(city.access)}" cy="${y(city.eei)}" r="12"/><circle class="chart-building" style="fill:${city.bivariate}" cx="${x(city.access)}" cy="${y(city.eei)}" r="5.5"><title>${city.shortName}: accessibility ${label(city.access)}, EEI ${label(city.eei)}</title></circle><g class="chart-label"><text x="36" y="14">EEI · z-score</text><text x="27" y="253" text-anchor="end">${label(ymin)}</text><text x="27" y="141" text-anchor="end">${label((ymin+ymax)/2)}</text><text x="27" y="29" text-anchor="end">${label(ymax)}</text><text x="36" y="265" text-anchor="middle">${label(xmin)}</text><text x="148" y="265" text-anchor="middle">${label((xmin+xmax)/2)}</text><text x="260" y="265" text-anchor="middle">${label(xmax)}</text><text x="148" y="284" text-anchor="middle">Accessibility · z-score →</text></g></svg>`;
   $('city-chart-note').textContent='';
+  const svg=$('city-chart').querySelector('svg'),tip=$('value-tooltip');let active=null;
+  const nearest=event=>{
+    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());let best=null,distance=9;
+    for(const c of index.cities){const d=Math.hypot(x(c.access)-point.x,y(c.eei)-point.y);if(d<distance){best=c;distance=d;}}
+    return best;
+  };
+  const mark=c=>{
+    if(active===c)return;
+    svg.querySelector('.is-hovered')?.classList.remove('is-hovered');active=c;
+    if(c)svg.querySelector(`[data-city="${c.id}"]`).classList.add('is-hovered');
+    svg.style.cursor=c&&c.id!==city.id?'pointer':'';tip.hidden=!c;
+  };
+  const show=event=>{const c=nearest(event);mark(c);if(c){tip.textContent=c.name;tip.style.left=Math.max(8,Math.min(event.clientX+12,innerWidth-tip.offsetWidth-10))+'px';tip.style.top=Math.max(8,event.clientY-44)+'px';}};
+  svg.onpointermove=event=>{if(event.pointerType!=='touch')show(event);};
+  svg.onpointerleave=event=>{if(event.pointerType!=='touch')mark(null);};
+  // A click opens the city whose name is showing; a tap only shows the name.
+  svg.onclick=event=>{
+    if(event.pointerType==='touch'){show(event);clearTimeout(tipTimer);tipTimer=setTimeout(()=>mark(null),2200);return;}
+    const c=active||nearest(event);mark(null);if(c&&c.id!==city.id)openCity(c.id);
+  };
 }
 function cityPanel(city,metro){
   const percentile=key=>100*index.cities.filter(c=>c[key]<city[key]).length/index.cities.length;
   const scale=(key,name)=>{const value=percentile(key);return `<div class="rank-heading"><span>${name}</span><strong>P${Math.round(value)}</strong></div><svg viewBox="0 0 290 48" role="img" aria-label="${name}: higher than ${value.toFixed(1)} percent of U.S. cities"><path class="percentile-track" d="M10 12H280"/><circle class="rank-point" data-label="${name}" data-value="${city[key]}" cx="${10+value*2.7}" cy="12" r="5" fill="${city.bivariate}"><title>${value.toFixed(1)}th percentile · raw value ${label(city[key])}</title></circle><g class="chart-label"><text x="10" y="39">0</text><text x="145" y="39" text-anchor="middle">50</text><text x="280" y="39" text-anchor="end">100</text></g></svg>`;};
   $('city-title').textContent=city.shortName;$('msa-name').textContent=city.name;
+  const access=Math.round(percentile('access')),exposure=Math.round(percentile('eei'));
+  $('city-headline').innerHTML=`Walking access is better than in <strong>${access}%</strong> of U.S. metro areas; environmental exposure is higher than in <strong>${exposure}%</strong>.`;
   $('city-ranks').innerHTML=scale('access','Accessibility')+scale('eei','Environmental Exposure Index (EEI)');
   for(const point of $('city-ranks').querySelectorAll('.rank-point')){
     point.onmouseenter=point.onmousemove=event=>{const tip=$('value-tooltip');tip.textContent=point.dataset.label+' · z-score '+Number(point.dataset.value).toFixed(3);tip.hidden=false;tip.style.left=Math.min(event.clientX+12,innerWidth-195)+'px';tip.style.top=Math.max(8,event.clientY-44)+'px';};
@@ -91,7 +125,7 @@ function cityPanel(city,metro){
   $('city-panel').hidden=false;document.body.classList.add('has-msa-details');
 }
 async function openCity(id,push=true){
-  const city=cityById.get(id);if(!city)return;const token=++requestId;stage='msa';currentCity=city;viewer.hide();clearHover();$('overview-switch').hidden=true;$('city-picker').hidden=true;$('overview-legend').hidden=true;$('population-legend').hidden=true;$('back').hidden=false;$('back').setAttribute('aria-label','Back to United States');$('location').textContent=city.shortName+' MSA';$('msa-details').hidden=false;$('city-map-switch').hidden=false;$('city-panel').hidden=true;$('ring-legend').hidden=true;$('cbg-note').hidden=true;
+  const city=cityById.get(id);if(!city)return;const token=++requestId;stage='msa';document.dispatchEvent(new Event('city-opened'));$('legend-toggle').hidden=true;$('value-tooltip').hidden=true;currentCity=city;viewer.hide();clearHover();$('overview-switch').hidden=true;$('city-picker').hidden=true;$('overview-legend').hidden=true;$('population-legend').hidden=true;$('back').hidden=false;$('back').setAttribute('aria-label','Back to United States');$('location').textContent=city.shortName+' MSA';$('msa-details').hidden=false;$('city-map-switch').hidden=false;$('city-panel').hidden=true;$('ring-legend').hidden=true;$('cbg-note').hidden=true;
   showLayers(['cities','city-model-glow','state-outline','region-outline','chip-point','chip-glow'],false);map.getSource('region').setData(empty);if(push)writeRoute('#msa/'+id);
   $('loading-text').textContent='Loading MSA';$('loading').hidden=false;$('retry').hidden=true;
   try{
@@ -106,6 +140,7 @@ async function openCity(id,push=true){
 async function openChip(chipId=null,push=true){
   const chip=chipId?index.chips.find(item=>item.id===chipId):index.chips.find(item=>item.city===currentCity?.id);if(!chip)return;stage='chip';clearHover();map.getCanvas().style.cursor='';document.body.classList.remove('has-msa-details');++requestId;$('msa-details').hidden=true;$('city-map-switch').hidden=true;$('chip-hint').hidden=true;$('city-panel').hidden=true;$('ring-legend').hidden=true;$('cbg-note').hidden=true;$('location').textContent='Model';$('back').setAttribute('aria-label','Back to MSA');showLayers(['msa-fill','msa-line','rings-fill','rings-line','chip-point','chip-glow'],false);showLayers(['region-outline'],true);if(push)writeRoute('#chip/'+chip.id);await viewer.open(chip.manifest);
 }
+$('legend-toggle').onclick=()=>{const open=document.body.classList.toggle('legend-open');$('legend-toggle').setAttribute('aria-expanded',String(open));$('legend-toggle').textContent=open?'Close':'Legend';};
 $('profile-mode').onclick=()=>setMode('profile');$('local-mode').onclick=()=>setMode('local');
 $('back').onclick=()=>stage==='chip'?openCity(currentCity.id):overview();
 $('city-close').onclick=()=>{$('city-panel').hidden=true;document.body.classList.remove('has-msa-details');};
@@ -149,7 +184,9 @@ map.on('mouseout',clearHover);map.on('move',positionHover);map.on('zoomstart',cl
 
 function followRoute(){const hash=location.hash;const match=hash.match(/^#msa\/(\d+)$/);if(match)openCity(match[1],false);else if(hash.startsWith('#chip/')){const chip=index.chips.find(item=>item.id===hash.slice(6));if(chip)openCity(chip.city,false).then(()=>{if(stage==='msa'&&currentCity?.id===chip.city&&currentMetro?.city?.id===chip.city&&location.hash==='#chip/'+chip.id)openChip(chip.id,false);});else overview(false);}else if(hash==='#washington-dc')openCity('47900',false);else overview(false);}
 window.addEventListener('popstate',followRoute);window.addEventListener('keydown',event=>{if(event.key==='Escape'){viewer.close();closeCityMenu();$('cbg-note').hidden=true;}});
-map.once('load',()=>{
+// Results are drawn as soon as the style is ready, without waiting for basemap tiles.
+map.once('style.load',()=>{
+  setTimeout(()=>{const credit=document.querySelector('.maplibregl-ctrl-attrib');credit?.classList.remove('maplibregl-compact-show');credit?.removeAttribute('open');},6000);
   const rings=usa.geometry.coordinates.map(p=>p[0]);map.addSource('usa-mask',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],...rings]}}});map.addLayer({id:'usa-mask',type:'fill',source:'usa-mask',maxzoom:10,paint:{'fill-color':'#f7f8f6','fill-opacity':.7}});
   map.addSource('states',{type:'geojson',data:states});map.addLayer({id:'state-outline',type:'line',source:'states',maxzoom:10,paint:{'line-color':'#aebdb3','line-width':.55,'line-opacity':.5}});
   map.addSource('usa',{type:'geojson',data:usa});map.addLayer({id:'usa-outline',type:'line',source:'usa',maxzoom:10,paint:{'line-color':'#647f70','line-opacity':.25,'line-width':1}});
